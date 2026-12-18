@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Crypto Wallet & Exchange</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #18222d);
+            --sec-bg: var(--tg-theme-secondary-bg-color, #212e3c);
+            --text-color: var(--tg-theme-text-color, #ffffff);
+            --hint-color: var(--tg-theme-hint-color, #8b9bb0);
+            --btn-color: var(--tg-theme-button-color, #2ea6ff);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+            --green: #31c48d;
+            --red: #f05252;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); padding: 16px 16px 80px; }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.15s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .header { text-align: center; padding: 18px 0 22px; }
+        .subtitle { color: var(--hint-color); font-size: 14px; margin-bottom: 6px; }
+        .total-balance { font-size: 36px; font-weight: 700; letter-spacing: -0.5px; }
+
+        .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+        .action-btn {
+            background: var(--sec-bg); border: none; border-radius: 14px; padding: 14px 8px;
+            color: var(--text-color); display: flex; flex-direction: column; align-items: center;
+            gap: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+        }
+        .action-btn:active { transform: scale(0.96); opacity: 0.8; }
+        .action-icon {
+            width: 38px; height: 38px; border-radius: 50%; background: var(--btn-color);
+            color: var(--btn-text); display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: bold;
+        }
+
+        .section-title { font-size: 13px; text-transform: uppercase; color: var(--hint-color); margin-bottom: 10px; padding-left: 4px; display: flex; justify-content: space-between; }
+        .card-list { background: var(--sec-bg); border-radius: 16px; overflow: hidden; }
+        .list-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .list-item:last-child { border-bottom: none; }
+        .item-left { display: flex; align-items: center; gap: 12px; }
+        .coin-logo {
+            width: 40px; height: 40px; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-weight: bold; font-size: 15px; color: #fff;
+        }
+        .rub-bg { background: #5c6bc0; }
+        .ton-bg { background: #0098EA; }
+        .usdt-bg { background: #26A17B; }
+        .btc-bg { background: #F7931A; }
+        .gram-bg { background: #2481cc; }
+        .eth-bg { background: #627EEA; }
+        .sol-bg { background: #9945FF; }
+
+        .item-name { font-weight: 600; font-size: 16px; }
+        .item-sub { color: var(--hint-color); font-size: 13px; margin-top: 2px; }
+        .item-right { text-align: right; }
+        .item-val { font-weight: 600; font-size: 16px; }
+        .up { color: var(--green); font-size: 13px; margin-top: 2px; }
+        .down { color: var(--red); font-size: 13px; margin-top: 2px; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec-bg);
+            display: flex; border-top: 1px solid rgba(255,255,255,0.08); padding: 8px 0;
+        }
+        .nav-btn {
+            flex: 1; background: none; border: none; color: var(--hint-color);
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            font-size: 12px; font-weight: 500; cursor: pointer;
+        }
+        .nav-btn.active { color: var(--btn-color); }
+        .nav-icon { font-size: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="page-wallet" class="page">
+        <div class="header">
+            <div class="subtitle">Общий баланс</div>
+            <div class="total-balance" id="total-rub">0.00 ₽</div>
+        </div>
+
+        <div class="actions">
+            <button class="action-btn" onclick="sendAction('deposit')">
+                <div class="action-icon">↓</div>
+                <span>Пополнить</span>
+            </button>
+            <button class="action-btn" onclick="sendAction('buy_ton')">
+                <div class="action-icon">💎</div>
+                <span>Купить TON</span>
+            </button>
+            <button class="action-btn" onclick="sendAction('buy_usdt')">
+                <div class="action-icon">💵</div>
+                <span>Купить USDT</span>
+            </button>
+        </div>
+
+        <div class="section-title"><span>Ваши активы</span></div>
+        <div class="card-list">
+            <div class="list-item">
+                <div class="item-left">
+                    <div class="coin-logo rub-bg">₽</div>
+                    <div>
+                        <div class="item-name">Российский рубль</div>
+                        <div class="item-sub">RUB</div>
+                    </div>
+                </div>
+                <div class="item-right">
+                    <div class="item-val" id="rub-val">0.00 ₽</div>
+                    <div class="item-sub">Основной счёт</div>
+                </div>
+            </div>
+
+            <div class="list-item">
+                <div class="item-left">
+                    <div class="coin-logo ton-bg">💎</div>
+                    <div>
+                        <div class="item-name">Toncoin</div>
+                        <div class="item-sub" id="wallet-ton-rate">550.00 ₽</div>
+                    </div>
+                </div>
+                <div class="item-right">
+                    <div class="item-val" id="ton-val">0.0000 TON</div>
+                    <div class="item-sub" id="ton-rub">0.00 ₽</div>
+                </div>
+            </div>
+
+            <div class="list-item">
+                <div class="item-left">
+                    <div class="coin-logo usdt-bg">₮</div>
+                    <div>
+                        <div class="item-name">Tether</div>
+                        <div class="item-sub" id="wallet-usdt-rate">102.00 ₽</div>
+                    </div>
+                </div>
+                <div class="item-right">
+                    <div class="item-val" id="usdt-val">0.00 USDT</div>
+                    <div class="item-sub" id="usdt-rub">0.00 ₽</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-exchange" class="page">
+        <div class="header" style="padding: 10px 0 18px;">
+            <div class="total-balance" style="font-size: 26px;">📈 Биржа и курсы</div>
+            <div class="subtitle" style="margin-top: 4px;">Актуальные котировки в рублях (RUB)</div>
+        </div>
+
+        <div class="section-title">
+            <span>Основные монеты</span>
+            <span id="rate-status">Обновление...</span>
+        </div>
+        <div class="card-list" id="market-list"></div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn" id="nav-wallet" onclick="switchTab('wallet')">
+            <span class="nav-icon">👛</span>
+            <span>Кошелёк</span>
+        </button>
+        <button class="nav-btn" id="nav-exchange" onclick="switchTab('exchange')">
+            <span class="nav-icon">📈</span>
+            <span>Биржа</span>
+        </button>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const params = new URLSearchParams(window.location.search);
+        const initialTab = params.get('tab') || 'wallet';
+        const rub = parseFloat(params.get('rub') || '0');
+        const ton = parseFloat(params.get('ton') || '0');
+        const usdt = parseFloat(params.get('usdt') || '0');
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('page-' + tabName).classList.add('active');
+            document.getElementById('nav-' + tabName).classList.add('active');
+        }
+        switchTab(initialTab);
+
+        let tonRate = 550.0;
+        let usdtRate = 102.0;
+
+        function updateWalletUI() {
+            const tonRub = ton * tonRate;
+            const usdtRub = usdt * usdtRate;
+            const total = rub + tonRub + usdtRub;
+
+            document.getElementById('total-rub').innerText = total.toFixed(2) + ' ₽';
+            document.getElementById('rub-val').innerText = rub.toFixed(2) + ' ₽';
+            document.getElementById('ton-val').innerText = ton.toFixed(4) + ' TON';
+            document.getElementById('ton-rub').innerText = tonRub.toFixed(2) + ' ₽';
+            document.getElementById('usdt-val').innerText = usdt.toFixed(2) + ' USDT';
+            document.getElementById('usdt-rub').innerText = usdtRub.toFixed(2) + ' ₽';
+        }
+        updateWalletUI();
+
+        const coins = [
+            { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', logo: '₿', bg: 'btc-bg', price: 8950000, change: 2.4 },
+            { id: 'the-open-network', symbol: 'TON', name: 'Toncoin', logo: '💎', bg: 'ton-bg', price: 550.0, change: 1.8 },
+            { id: 'gram-2', symbol: 'GRAM', name: 'Gram', logo: 'G', bg: 'gram-bg', price: 0.42, change: 5.1 },
+            { id: 'tether', symbol: 'USDT', name: 'Tether', logo: '₮', bg: 'usdt-bg', price: 102.0, change: 0.1 },
+            { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', logo: 'Ξ', bg: 'eth-bg', price: 315000, change: -0.9 },
+            { id: 'solana', symbol: 'SOL', name: 'Solana', logo: 'S', bg: 'sol-bg', price: 18400, change: 3.7 }
+        ];
+
+        function renderMarket() {
+            const list = document.getElementById('market-list');
+            list.innerHTML = '';
+            coins.forEach(c => {
+                const isUp = c.change >= 0;
+                const priceFormatted = c.price < 10 ? c.price.toFixed(4) : c.price.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+                list.innerHTML += `
+                    <div class="list-item">
+                        <div class="item-left">
+                            <div class="coin-logo ${c.bg}">${c.logo}</div>
+                            <div>
+                                <div class="item-name">${c.name}</div>
+                                <div class="item-sub">${c.symbol}</div>
+                            </div>
+                        </div>
+                        <div class="item-right">
+                            <div class="item-val">${priceFormatted} ₽</div>
+                            <div class="${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${c.change.toFixed(2)}%</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        renderMarket();
+
+        async function fetchLiveRates() {
+            try {
+                const ids = coins.map(c => c.id).join(',');
+                const apiUrl = 'https://coingecko.com' + ids + '&vs_currencies=rub&include_24hr_change=true';
+                const resp = await fetch(apiUrl);
+                const data = await resp.json();
+                coins.forEach(c => {
+                    if (data[c.id] && data[c.id].rub) {
+                        c.price = data[c.id].rub;
+                        c.change = data[c.id].rub_24h_change || 0;
+                        if (c.symbol === 'TON') tonRate = c.price;
+                        if (c.symbol === 'USDT') usdtRate = c.price;
+                    }
+                });
+                document.getElementById('rate-status').innerText = 'Live ●';
+                renderMarket();
+                updateWalletUI();
+            } catch (e) {
+                document.getElementById('rate-status').innerText = 'Локально';
+            }
+        }
+        fetchLiveRates();
+
+        function sendAction(action) {
+            tg.sendData(action);
+            tg.close();
+        }
+    </script>
+</body>
+</html>
